@@ -144,6 +144,23 @@ export async function getPostBySlug(
 }
 
 /**
+ * Posts publicados para o llms.txt: só os campos do índice, mais recentes primeiro.
+ */
+export async function getPostsForLlms(): Promise<Array<{ title: string; slug: string; description: string | null; category_id: string | null }>> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('title, slug, description, category_id')
+    .eq('published', true)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) {
+    console.error('Error fetching posts for llms.txt:', error);
+    return [];
+  }
+  return data ?? [];
+}
+
+/**
  * Destino do 301 de um post que mudou de endereço (tabela post_redirects, gravada pelo painel).
  * Erro (ex.: tabela ainda não criada) vira null: a página segue o 404 normal.
  */
