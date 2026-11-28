@@ -144,6 +144,20 @@ export async function getPostBySlug(
 }
 
 /**
+ * Destino do 301 de um post que mudou de endereço (tabela post_redirects, gravada pelo painel).
+ * Erro (ex.: tabela ainda não criada) vira null: a página segue o 404 normal.
+ */
+export async function getRedirectTarget(oldPath: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('post_redirects')
+    .select('new_path')
+    .eq('old_path', oldPath)
+    .maybeSingle();
+  if (error) return null;
+  return (data as { new_path?: string } | null)?.new_path ?? null;
+}
+
+/**
  * Fetch FAQs for a specific post
  */
 export async function getFaqsByPostId(postId: string): Promise<PostFaq[]> {
