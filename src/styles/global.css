@@ -52,7 +52,7 @@
    Usado seletivamente em títulos de post, ênfases italic e headers de seção
    ============================================ */
 .font-serif {
-  font-family: 'Fraunces', ui-serif, 'Iowan Old Style', Georgia, serif;
+  font-family: 'Fraunces Variable', 'Fraunces', ui-serif, 'Iowan Old Style', Georgia, serif;
   font-feature-settings: "ss01", "ss03";
 }
 
