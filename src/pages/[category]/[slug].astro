@@ -24,7 +24,9 @@ import {
   incrementViews,
   getCommentsByPostId,
   getCommentCount,
+  getRedirectTarget,
 } from '@/lib/database';
+import { resolvePostRedirect } from '@/lib/redirects';
 import CommentSection from '@/components/CommentSection.astro';
 import {
   generateArticleSchema,
@@ -55,6 +57,9 @@ if (!categorySlug || !slug) {
 const post = await getPostBySlug(categorySlug, slug);
 
 if (!post) {
+  // Post publicado que mudou de slug ou categoria: 301 para o endereço atual (gravado pelo painel).
+  const destino = await resolvePostRedirect(categorySlug, slug, Astro.url.search, getRedirectTarget);
+  if (destino) return Astro.redirect(destino, 301);
   return new Response(null, {
     status: 404,
     statusText: 'Not Found',
