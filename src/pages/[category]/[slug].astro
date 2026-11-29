@@ -25,6 +25,7 @@ import {
   getCommentsByPostId,
   getCommentCount,
   getRedirectTarget,
+  getPreviewPost,
 } from '@/lib/database';
 import { resolvePostRedirect } from '@/lib/redirects';
 import CommentSection from '@/components/CommentSection.astro';
@@ -54,7 +55,16 @@ if (!categorySlug || !slug) {
   });
 }
 
-const post = await getPostBySlug(categorySlug, slug);
+// Pré-visualização de rascunho (?preview=TOKEN, gerado no painel, só admin). Com o parâmetro, o
+// post vem só pela validação do token: inválido, vencido ou de outro post = 404 direto, sem 301.
+// O middleware já tira essas respostas do cache e marca noindex.
+const isPreview = Astro.url.searchParams.has('preview');
+const preview = isPreview ? await getPreviewPost(Astro.url.searchParams.get('preview'), categorySlug, slug) : null;
+if (isPreview && !preview) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const post = preview ? preview.post : await getPostBySlug(categorySlug, slug);
 
 if (!post) {
   // Post publicado que mudou de slug ou categoria: 301 para o endereço atual (gravado pelo painel).
@@ -66,16 +76,17 @@ if (!post) {
   });
 }
 
-// Fire and forget view increment
-incrementViews(post.id);
+// Fire and forget view increment (preview não conta visualização)
+if (!preview) incrementViews(post.id);
 
 // Worker (30/10/2026): as 4 consultas dependem só de `post` — em paralelo
 // (cada ida ao Supabase custa ~120 ms a partir do colo do visitante).
+// Preview: FAQs vêm da validação do token (a RLS esconde as de rascunho) e não há comentários.
 const [faqs, relatedPosts, comments, commentCount] = await Promise.all([
-  getFaqsByPostId(post.id),
+  preview ? Promise.resolve(preview.faqs) : getFaqsByPostId(post.id),
   getRelatedPosts(post.category_id, post.id, 3),
-  getCommentsByPostId(post.id),
-  getCommentCount(post.id),
+  preview ? Promise.resolve([]) : getCommentsByPostId(post.id),
+  preview ? Promise.resolve(0) : getCommentCount(post.id),
 ]);
 
 // Process content: parse markdown to HTML, then add heading IDs
@@ -152,9 +163,10 @@ const breadcrumbItems = [
 ];
 ---
 
-<BaseLayout>
+<BaseLayout preview={!!preview}>
   <SEOHead
     slot="head"
+    noindex={!!preview}
     title={post.meta_title || post.title}
     description={post.meta_description || post.description || ''}
     canonical={postUrl}
@@ -228,10 +240,14 @@ const breadcrumbItems = [
         <span class="post-header__meta-sep" aria-hidden="true">·</span>
         <span class="post-header__reading">{readingTime} min</span>
 
-        <span class="post-header__meta-sep" aria-hidden="true">·</span>
-        <a href="#comments" class="post-header__comments">
-          {commentCount === 0 ? 'Comentar' : `${commentCount} ${commentCount === 1 ? 'comentário' : 'comentários'}`}
-        </a>
+        {!preview && (
+          <>
+            <span class="post-header__meta-sep" aria-hidden="true">·</span>
+            <a href="#comments" class="post-header__comments">
+              {commentCount === 0 ? 'Comentar' : `${commentCount} ${commentCount === 1 ? 'comentário' : 'comentários'}`}
+            </a>
+          </>
+        )}
       </div>
     </header>
 
@@ -346,7 +362,7 @@ const breadcrumbItems = [
     </div>
 
     <!-- Comment Section -->
-    <CommentSection postId={post.id} comments={comments} commentCount={commentCount} />
+    {!preview && <CommentSection postId={post.id} comments={comments} commentCount={commentCount} />}
   </article>
 
   <!-- Back to Top Button -->

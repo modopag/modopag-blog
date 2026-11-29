@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { applyPreviewHeaders } from './lib/preview';
 
 // Migração Vercel → Cloudflare (30/10/2026).
 //
@@ -71,6 +72,14 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     if (!cache || !alvo.startsWith('/')) return new Response('bad request', { status: 400 });
     const ok = await cache.delete(chaveDeCache(new URL(alvo, ctx.url.origin)));
     return new Response(JSON.stringify({ purged: ok, url: alvo }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+  // Pré-visualização de rascunho: nunca lê nem grava o cache (a chave ignora a query, então um
+  // preview gravado apareceria na URL pública). Vale para 200 e 404 e para qualquer valor.
+  if (ctx.url.searchParams.has('preview')) {
+    const res = await next();
+    const r = new Response(res.body, res);
+    applyPreviewHeaders(r.headers);
+    return r;
   }
   const cacheavel = ctx.request.method === 'GET' && cache;
   const chave = cacheavel ? chaveDeCache(ctx.url) : null;
