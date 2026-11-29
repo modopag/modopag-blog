@@ -74,6 +74,7 @@
 </div>
 
 <script>
+  import { isPassThroughLink } from '../lib/linkGuards';
   function initExitModal() {
     const modal = document.getElementById('exit-modal');
     const urlDisplay = document.getElementById('exit-modal-url');
@@ -188,6 +189,8 @@
 
       // Ignorar links com data-no-exit-modal
       if (link.hasAttribute('data-no-exit-modal')) return;
+      // download, blob:, data: e data-astro-reload nunca são "saída do site".
+      if (isPassThroughLink(link)) return;
 
       // Verificar se e externo
       if (isExternalLink(href)) {
