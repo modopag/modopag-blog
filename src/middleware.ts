@@ -41,19 +41,38 @@ async function proxyImagem(request: Request, pathname: string): Promise<Response
   return response;
 }
 
-// Cache de HTML no edge (aprovado 30/10): rota de Worker não passa pelo cache da
-// CDN, então o cache é feito aqui com a Cache API (caches.default), TTL 60 s
-// (s-maxage). Chave = URL sem query (o HTML não depende de utm/origem). Só GET
-// 200 HTML. Navegador sempre revalida (max-age=0). Purge por URL em
-// /api/cache-purge?url=<caminho>&key=<INDEXNOW_KEY> (a chave do IndexNow é
-// pública por desenho — serve só para o painel invalidar ao publicar/editar).
-const TTL_HTML = 60;
+// Cache de HTML no edge. Rota de Worker não passa pelo cache da CDN (a Cache Rule da zona para o
+// host não alcança o HTML), então o cache é feito aqui com a Cache API (caches.default), por data
+// center. Chave = URL sem query (o HTML não depende de utm/origem). Só GET 200.
+//
+// Desempenho (29/11/2026): guarda por até 1 dia e serve na hora; depois de FRESH_S a cópia fica
+// "velha": continua sendo servida, e o Worker renderiza de novo em segundo plano
+// (stale-while-revalidate feito à mão: a Cache API não suporta a diretiva). Publicar, editar ou
+// despublicar limpa as URLs no edge inteiro pelo purge da zona (função do painel).
+// Navegador sempre revalida (max-age=0).
+const EDGE_STORE_S = 86_400;          // quanto a cópia fica guardada no edge
+const FRESH_S_HTML = 300;             // até aqui: HIT; depois: STALE + nova renderização em segundo plano
+const FRESH_S_FEED = 120;             // /rss.xml: cache curto
+const CACHED_AT = 'X-Blog-Cached-At';
 
 function chaveDeCache(url: URL): Request {
   const limpa = new URL(url.toString());
   limpa.search = '';
   limpa.hash = '';
   return new Request(limpa.toString(), { method: 'GET' });
+}
+
+function cacheavelPorTipo(tipo: string): boolean {
+  return tipo.includes('text/html') || tipo.includes('application/xml') || tipo.includes('text/xml') || tipo.includes('application/rss+xml');
+}
+
+/** Guarda a resposta no edge com a hora em que foi gerada. */
+function guardar(cache: Cache, chave: Request, res: Response): Promise<void> {
+  const copia = new Response(res.clone().body, res);
+  copia.headers.set('Cache-Control', `public, max-age=0, s-maxage=${EDGE_STORE_S}`);
+  copia.headers.set(CACHED_AT, String(Date.now()));
+  copia.headers.delete('X-Blog-Cache');
+  return cache.put(chave, copia).catch(() => {});
 }
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
@@ -81,30 +100,49 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     applyPreviewHeaders(r.headers);
     return r;
   }
+  // Rotas de API nunca entram no cache.
+  if (pathname.startsWith('/api/')) return next();
   const cacheavel = ctx.request.method === 'GET' && cache;
   const chave = cacheavel ? chaveDeCache(ctx.url) : null;
+  const freshS = pathname === '/rss.xml' ? FRESH_S_FEED : FRESH_S_HTML;
+  const emSegundoPlano = (p: Promise<unknown>) => {
+    if (runtime?.ctx?.waitUntil) runtime.ctx.waitUntil(p);
+  };
   if (chave) {
     const hit = await cache.match(chave);
     if (hit) {
+      const geradoEm = Number(hit.headers.get(CACHED_AT) || 0);
+      const idade = geradoEm ? Math.max(0, Math.round((Date.now() - geradoEm) / 1000)) : 0;
+      const velho = !geradoEm || idade > freshS;
       const r = new Response(hit.body, hit);
-      r.headers.set('X-Blog-Cache', 'HIT');
+      r.headers.delete(CACHED_AT);
+      r.headers.set('Cache-Control', 'public, max-age=0');
+      r.headers.set('Age', String(idade));
+      r.headers.set('X-Blog-Cache', velho ? 'STALE' : 'HIT');
+      if (velho && runtime?.ctx?.waitUntil) {
+        // Renderiza de novo sem segurar o leitor. Só regrava se vier 200 do tipo certo.
+        emSegundoPlano((async () => {
+          const novo = await next();
+          if (novo.status === 200 && cacheavelPorTipo(novo.headers.get('content-type') || '')) await guardar(cache, chave, novo);
+          // Post despublicado, excluído ou com endereço novo (404/301): a cópia velha sai do cache.
+          else if (novo.status !== 200 && novo.status < 500) await cache.delete(chave);
+        })().catch(() => {}));
+      }
       return r;
     }
   }
   const res = await next();
   const tipo = res.headers.get('content-type') || '';
-  const ehHtml = tipo.includes('text/html') || tipo.includes('application/xml') || tipo.includes('text/xml');
-  if (!ehHtml) return res;
+  if (!cacheavelPorTipo(tipo)) return res;
   if (res.status !== 200) {
     res.headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
     return res;
   }
-  res.headers.set('Cache-Control', `public, max-age=0, s-maxage=${TTL_HTML}`);
-  res.headers.set('X-Blog-Cache', 'MISS');
   if (chave) {
-    const copia = res.clone();
-    const put = cache.put(chave, copia).catch(() => {});
+    const put = guardar(cache, chave, res);
     if (runtime?.ctx?.waitUntil) runtime.ctx.waitUntil(put); else await put;
   }
+  res.headers.set('Cache-Control', 'public, max-age=0');
+  res.headers.set('X-Blog-Cache', 'MISS');
   return res;
 });
