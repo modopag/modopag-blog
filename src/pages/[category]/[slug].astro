@@ -45,6 +45,7 @@ import {
   splitContentAfterIntro,
 } from '@/utils/helpers';
 import { parseMarkdown } from '@/lib/markdown';
+import { sanitizeContent } from '@/lib/sanitizeContent';
 
 const { category: categorySlug, slug } = Astro.params;
 
@@ -93,7 +94,8 @@ const [faqs, relatedPosts, comments, commentCount] = await Promise.all([
 const htmlContent = await parseMarkdown(post.content);
 // B1: links do conteúdo (painel) para o site saem sem UTM e com `origem=blog_<slug>`
 const origem = origemDe(Astro.url.pathname);
-const contentWithIds = reescreverLinksDoConteudo(addHeadingIds(htmlContent), origem);
+// Sanitização (P1): só a lista permitida chega ao set:html. Ver src/lib/sanitizeContent.ts.
+const contentWithIds = sanitizeContent(reescreverLinksDoConteudo(addHeadingIds(htmlContent), origem));
 // o HTML da calculadora/ferramenta também vem do painel e trazia utm_source=blog&utm_medium=cta_ferramenta
 const calculatorCode = post.calculator_code ? reescreverLinksDoConteudo(post.calculator_code, origem) : post.calculator_code;
 const toc = extractTableOfContents(contentWithIds);

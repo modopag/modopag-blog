@@ -479,3 +479,48 @@
     }
   }
 }
+
+/* Banner de produto dentro do conteúdo do post (antes em style inline, que a sanitização remove).
+   Mesmas declarações do inline do post be89499f; !important em todas para manter a precedência
+   que o style inline tinha sobre .prose. */
+.mp-banner {
+  margin: 32px 0 !important;
+  padding: 28px 24px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, #111827 0%, #1f2937 100%) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+.mp-banner__eyebrow {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .14em !important;
+  text-transform: uppercase !important;
+  color: #FFD100 !important;
+  margin: 0 0 8px !important;
+}
+.mp-banner__title {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  margin: 0 0 10px !important;
+  line-height: 1.3 !important;
+}
+.mp-banner__text {
+  font-size: 14px !important;
+  color: #e5e7eb !important;
+  margin: 0 0 18px !important;
+  line-height: 1.55 !important;
+}
+.mp-banner__cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 13px 24px !important;
+  border-radius: 10px !important;
+  background: #FFD100 !important;
+  color: #111827 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+}
