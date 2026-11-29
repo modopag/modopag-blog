@@ -125,6 +125,7 @@ const websiteSchema = {
 
     <!-- Instant navigation on mousedown for faster perceived performance -->
     <script>
+      import { isPassThroughLink } from '../lib/linkGuards';
       function initInstantClick() {
         document.addEventListener('mousedown', (e) => {
           const link = (e.target as HTMLElement).closest('a[href]') as HTMLAnchorElement;
@@ -132,6 +133,8 @@ const websiteSchema = {
 
           const href = link.getAttribute('href');
           if (!href || href.startsWith('#') || href.startsWith('http') || link.hasAttribute('data-no-instant')) return;
+          // download, blob:, data: e data-astro-reload: deixa o navegador agir (baixar, não navegar).
+          if (isPassThroughLink(link)) return;
 
           // Navigate on mousedown instead of click for ~100ms faster response
           e.preventDefault();
