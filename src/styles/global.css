@@ -48,11 +48,48 @@
 }
 
 /* ============================================
+   FRAUNCES — arquivo enxuto (29/11/2026, decisão do Vitor: manter se ≤ 35 KB)
+   Gerado com fontTools a partir do @fontsource-variable/fraunces 5.3.0 (latin, opsz+wght):
+   instância com wght 400–600 (título 600, TL;DR 400) e opsz fixo em 36; subset latino com os
+   acentos do PT-BR, aspas, travessões, reticências e € — 29 KB em woff2.
+   "Fraunces Fallback" = Georgia com as métricas ajustadas ao Fraunces (size-adjust/ascent/descent
+   medidos com fontTools num texto em PT-BR) para a troca de fonte não deslocar o layout.
+   ============================================ */
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url('../assets/fonts/fraunces-latin-wght400-600-opsz36.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+20AC, U+2122;
+}
+@font-face {
+  font-family: 'Fraunces Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Georgia');
+  size-adjust: 103.37%;
+  ascent-override: 94.61%;
+  descent-override: 24.67%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fraunces Fallback';
+  font-style: normal;
+  font-weight: 600 700;
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  size-adjust: 91.29%;
+  ascent-override: 107.13%;
+  descent-override: 27.93%;
+  line-gap-override: 0%;
+}
+
+/* ============================================
    FONT UTILITIES — Fraunces (serif editorial)
    Usado seletivamente em títulos de post, ênfases italic e headers de seção
    ============================================ */
 .font-serif {
-  font-family: 'Fraunces Variable', 'Fraunces', ui-serif, 'Iowan Old Style', Georgia, serif;
+  font-family: 'Fraunces Variable', 'Fraunces Fallback', ui-serif, 'Iowan Old Style', Georgia, serif;
   font-feature-settings: "ss01", "ss03";
 }
 
