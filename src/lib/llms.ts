@@ -8,6 +8,9 @@ export interface LlmsPost { title: string; slug: string; description?: string | 
 
 const SITE = 'https://blog.modopag.com.br';
 
+/** 1 h no navegador e no edge: post novo aparece em até 1 h e o banco não é consultado a cada robô. */
+export const LLMS_CACHE_CONTROL = 'public, max-age=3600, s-maxage=3600';
+
 /** Uma linha: sem quebras, sem colchetes que quebrem o link Markdown. */
 function oneLine(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
@@ -32,6 +35,15 @@ export function buildLlmsTxt(categories: LlmsCategory[], posts: LlmsPost[], site
     list.push(post);
     byCategory.set(post.category_id, list);
   }
+  // Páginas fixas do blog (fora da tabela posts): a inicial e a página de cada categoria com post,
+  // inclusive as de ferramentas e calculadoras. Sobre, autor e políticas ficam no site principal.
+  const hubs = categories.filter((category) => byCategory.get(category.id)?.length && category.slug);
+  lines.push('## Páginas do blog', '', `- [Página inicial](${site}/): artigos mais recentes do blog`);
+  for (const category of hubs) {
+    const description = oneLine(category.description) || `todos os artigos de ${oneLine(category.name)}`;
+    lines.push(`- [${linkText(category.name)}](${site}/${category.slug}/): ${description}`);
+  }
+  lines.push('');
   for (const category of categories) {
     const list = byCategory.get(category.id);
     if (!list?.length) continue;
@@ -47,7 +59,9 @@ export function buildLlmsTxt(categories: LlmsCategory[], posts: LlmsPost[], site
   lines.push(
     '## Optional',
     '',
+    '- [llms.txt do site da modoPAG](https://modopag.com.br/llms.txt): produtos, planos e taxas atuais da modoPAG',
     '- [Site da modoPAG](https://modopag.com.br): maquininhas, taxas e condições atuais',
+    '- [Política de privacidade](https://modopag.com.br/politicas-de-privacidade/): como a modoPAG trata dados pessoais',
     `- [Mapa do site](${site}/sitemap.xml): todas as URLs do blog`,
     '- [Canal Máquina de Cartão Boa](https://www.youtube.com/@MaquinadeCartaoBoa): análises em vídeo de maquininhas de cartão',
     '',

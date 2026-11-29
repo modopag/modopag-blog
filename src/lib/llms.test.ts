@@ -33,3 +33,25 @@ test('sem taxas, percentuais ou ano fixo; com acentos', () => {
   assert.ok(!/\d+,\d+%|\d+%|\(20\d\d\)/.test(txt), 'nenhuma taxa ou ano fixo');
   assert.ok(txt.includes('português') && txt.includes('Máquina de Cartão Boa'));
 });
+
+test('páginas fixas: inicial e páginas das categorias com post (ferramentas incluída)', () => {
+  const txt = buildLlmsTxt(categories, posts);
+  assert.ok(txt.includes('## Páginas do blog'));
+  assert.ok(txt.includes('- [Página inicial](https://blog.modopag.com.br/): '));
+  assert.ok(txt.includes('- [Ferramentas](https://blog.modopag.com.br/ferramentas/): Geradores e calculadoras grátis.'));
+  assert.ok(txt.includes('- [Maquininhas](https://blog.modopag.com.br/maquininhas/): todos os artigos de Maquininhas'));
+  assert.ok(!txt.includes('https://blog.modopag.com.br/vazia/'), 'categoria sem post não entra');
+  assert.ok(txt.indexOf('## Páginas do blog') < txt.indexOf('## Ferramentas'));
+});
+
+test('Optional aponta o llms.txt do site principal para taxas atuais', () => {
+  const txt = buildLlmsTxt(categories, posts);
+  const optional = txt.slice(txt.indexOf('## Optional'));
+  assert.ok(optional.includes('- [llms.txt do site da modoPAG](https://modopag.com.br/llms.txt): produtos, planos e taxas atuais da modoPAG'));
+  assert.ok(optional.includes('https://modopag.com.br/politicas-de-privacidade/'));
+});
+
+test('cache de 1 hora no navegador e no edge', async () => {
+  const { LLMS_CACHE_CONTROL } = await import('./llms.ts');
+  assert.equal(LLMS_CACHE_CONTROL, 'public, max-age=3600, s-maxage=3600');
+});
