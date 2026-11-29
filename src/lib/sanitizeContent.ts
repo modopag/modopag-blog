@@ -10,10 +10,14 @@
  * (o Tiptap grava classes do Tailwind como w-full/aspect-video/rounded-lg, que dão a aparência),
  * e `style` só é aceito como `min-width: Npx` em table/col (largura de coluna do Tiptap).
  */
-import xss from 'xss';
+import * as xssModule from 'xss';
 
-// xss é CommonJS: import default funciona no Node, no Vite e no Worker.
-const { FilterXSS, escapeAttrValue, safeAttrValue: defaultSafeAttrValue } = xss;
+// xss é CommonJS. No bundle (Vite/Worker) os nomes vêm direto; no Node puro (scripts de teste)
+// eles ficam em `default` (o module.exports). Os dois caminhos levam ao mesmo objeto.
+type XssModule = typeof xssModule;
+const xssDefault = (xssModule as unknown as { default?: XssModule }).default;
+const lib: XssModule = xssDefault && typeof xssDefault.FilterXSS === 'function' ? xssDefault : xssModule;
+const { FilterXSS, escapeAttrValue, safeAttrValue: defaultSafeAttrValue } = lib;
 
 const ALLOW: Record<string, string[]> = {
   p: ['class'], br: [], hr: [],
