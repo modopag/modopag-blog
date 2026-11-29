@@ -3,9 +3,8 @@ import { ViewTransitions } from 'astro:transitions';
 // Fontes oficiais do site (ciclo 3): Inter Variable + JetBrains Mono Variable
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
-// Fraunces (serif dos títulos e do TL;DR) servida pelo próprio blog, sem Google Fonts.
-// Arquivo "opsz" = eixos de tamanho óptico + peso (os mesmos que vinham do Google; SOFT/WONK no padrão).
-import '@fontsource-variable/fraunces/opsz.css';
+// Fraunces (serif do título do post e do TL;DR): @font-face próprio em global.css, arquivo enxuto
+// em src/assets/fonts (subset latino, pesos 400-600, tamanho óptico fixo em 36; 29 KB).
 // Preload só da fonte do texto (Inter, latim): é a que pinta o LCP.
 import interLatinWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Header from '@/components/Header.astro';
