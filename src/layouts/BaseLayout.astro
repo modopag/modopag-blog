@@ -19,9 +19,11 @@ interface Props {
   /** B1: `pagina` do GA4 e rótulo `origem` dos links para o site; a 404 sobrescreve */
   pagina?: string;
   origem?: string;
+  /** Pré-visualização de rascunho: sem GA4 e sem captura de lead (ver src/lib/preview.ts). */
+  preview?: boolean;
 }
 
-const { class: className = '', pagina = paginaDe(Astro.url.pathname), origem = origemDe(Astro.url.pathname) } = Astro.props;
+const { class: className = '', pagina = paginaDe(Astro.url.pathname), origem = origemDe(Astro.url.pathname), preview = false } = Astro.props;
 
 // Schema.org data
 const organizationSchema = {
@@ -108,7 +110,7 @@ const websiteSchema = {
 
     <slot name="head" />
   </head>
-  <body class="min-h-screen flex flex-col bg-white text-secondary-500 font-sans" data-pagina={pagina} data-origem={origem}>
+  <body class="min-h-screen flex flex-col bg-white text-secondary-500 font-sans" data-pagina={pagina} data-origem={origem} data-preview={preview ? '' : undefined}>
     <NavigationLoader />
     <Header origem={origem} />
     <main class:list={['flex-1', className]}>
@@ -121,7 +123,7 @@ const websiteSchema = {
     <!-- <CookieConsentBanner client:idle /> -->
 
     <!-- WhatsApp Lead Capture -->
-    <WhatsAppLeadCapture client:idle />
+    {!preview && <WhatsAppLeadCapture client:idle />}
 
     <!-- Instant navigation on mousedown for faster perceived performance -->
     <script>

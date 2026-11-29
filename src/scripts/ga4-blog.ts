@@ -125,6 +125,8 @@ function observarSecoes() {
 
 // ---------- boot ----------
 function iniciar() {
+  // Pré-visualização de rascunho: nada de GA4 (nem cookie de consentimento).
+  if (document.body?.dataset.preview !== undefined) return;
   if (!HOSTS_GA4.includes(location.hostname) && !HOST_BLOG.test(location.hostname)) return; // trava de host
   if (!consentOk()) return;
   if (!window.__mpagGa4) {

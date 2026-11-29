@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { toProxyImageUrl } from './images';
 import type { Category, Post, PostFaq, GetPostsOptions, Comment, CreateCommentInput } from './types';
+import { loadPreviewPost } from './preview';
 
 /**
  * Map database field names to TypeScript interface names
@@ -141,6 +142,27 @@ export async function getPostBySlug(
   }
 
   return data ? mapPostFields(data) : null;
+}
+
+/**
+ * Rascunho para a pré-visualização (?preview=TOKEN). A função get_preview_post (security definer)
+ * só devolve o post se o token vale para ele, nesta categoria e neste slug; senão null (404).
+ * Devolve também as FAQs, que a RLS esconde do anon em post não publicado.
+ */
+export async function getPreviewPost(
+  token: string | null,
+  categorySlug: string,
+  postSlug: string,
+): Promise<{ post: Post; faqs: PostFaq[] } | null> {
+  const raw = await loadPreviewPost(token, categorySlug, postSlug, async (t, c, s) => {
+    const { data, error } = await supabase.rpc('get_preview_post', { p_token: t, p_category: c, p_slug: s });
+    if (error) throw error;
+    return (data as Record<string, unknown> | null) ?? null;
+  });
+  if (!raw) return null;
+  const { faqs: rawFaqs, ...rest } = raw;
+  const faqs = (Array.isArray(rawFaqs) ? rawFaqs : []) as PostFaq[];
+  return { post: mapPostFields(rest), faqs };
 }
 
 /**
