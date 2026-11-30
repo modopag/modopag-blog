@@ -67,18 +67,20 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
+/**
+ * Comentário como o blog (anon) pode ler. Desde 05/05/2026 o anon só tem SELECT nestas colunas
+ * (migration 20260505154218 do painel); e-mail, IP, user-agent e dados de aprovação são fechados.
+ * Pedir qualquer outra coluna faz a consulta inteira falhar com 42501.
+ */
 export interface Comment {
   id: string;
   post_id: string;
   parent_id: string | null;
   author_name: string;
-  author_email: string;
   content: string;
   status: 'pending' | 'approved' | 'rejected' | 'spam';
-  ip_address: string | null;
-  user_agent: string | null;
   created_at: string;
-  approved_at: string | null;
+  updated_at: string | null;
   replies?: Comment[];
 }
 
