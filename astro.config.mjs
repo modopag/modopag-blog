@@ -3,6 +3,10 @@ import cloudflare from '@astrojs/cloudflare';
 import tailwind from '@astrojs/tailwind';
 import react from '@astrojs/react';
 
+// Identificador do build: a cópia de HTML guardada no edge só vale para o build que a gerou
+// (o HTML aponta para CSS/JS com hash, que somem no deploy seguinte). Ver src/middleware.ts.
+const BLOG_BUILD_ID = process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 12) || Date.now().toString(36);
+
 export default defineConfig({
   site: 'https://blog.modopag.com.br',
   base: '/',
@@ -23,6 +27,9 @@ export default defineConfig({
     assets: '_astro',
   },
   vite: {
+    define: {
+      __BLOG_BUILD_ID__: JSON.stringify(BLOG_BUILD_ID),
+    },
     ssr: {
       noExternal: ['@supabase/supabase-js'],
     },

@@ -54,6 +54,11 @@ const EDGE_STORE_S = 86_400;          // quanto a cópia fica guardada no edge
 const FRESH_S_HTML = 300;             // até aqui: HIT; depois: STALE + nova renderização em segundo plano
 const FRESH_S_FEED = 120;             // /rss.xml: cache curto
 const CACHED_AT = 'X-Blog-Cached-At';
+// Cópia gerada por outro build aponta para CSS/JS que não existem mais (404 depois do deploy):
+// é tratada como MISS, nunca servida como STALE.
+declare const __BLOG_BUILD_ID__: string;
+const BUILD_ID = typeof __BLOG_BUILD_ID__ === 'string' ? __BLOG_BUILD_ID__ : 'dev';
+const CACHED_BUILD = 'X-Blog-Build';
 
 function chaveDeCache(url: URL): Request {
   const limpa = new URL(url.toString());
@@ -71,6 +76,7 @@ function guardar(cache: Cache, chave: Request, res: Response): Promise<void> {
   const copia = new Response(res.clone().body, res);
   copia.headers.set('Cache-Control', `public, max-age=0, s-maxage=${EDGE_STORE_S}`);
   copia.headers.set(CACHED_AT, String(Date.now()));
+  copia.headers.set(CACHED_BUILD, BUILD_ID);
   copia.headers.delete('X-Blog-Cache');
   return cache.put(chave, copia).catch(() => {});
 }
@@ -109,13 +115,16 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     if (runtime?.ctx?.waitUntil) runtime.ctx.waitUntil(p);
   };
   if (chave) {
-    const hit = await cache.match(chave);
+    const achado = await cache.match(chave);
+    // Cópia de outro build: descarta e renderiza agora (o HTML novo aponta para os assets novos).
+    const hit = achado && achado.headers.get(CACHED_BUILD) === BUILD_ID ? achado : null;
     if (hit) {
       const geradoEm = Number(hit.headers.get(CACHED_AT) || 0);
       const idade = geradoEm ? Math.max(0, Math.round((Date.now() - geradoEm) / 1000)) : 0;
       const velho = !geradoEm || idade > freshS;
       const r = new Response(hit.body, hit);
       r.headers.delete(CACHED_AT);
+      r.headers.delete(CACHED_BUILD);
       r.headers.set('Cache-Control', 'public, max-age=0');
       r.headers.set('Age', String(idade));
       r.headers.set('X-Blog-Cache', velho ? 'STALE' : 'HIT');
