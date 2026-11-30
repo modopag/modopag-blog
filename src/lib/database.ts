@@ -283,16 +283,25 @@ export async function getAllPostsForSitemap(): Promise<
 /**
  * Get approved comments for a post (with nested replies)
  */
+// Colunas que o anon pode ler em comments (grant por coluna desde 05/05/2026). select('*') falha
+// com 42501 e, até 30/11/2026, fazia todo post mostrar "Nenhum comentário ainda".
+const COMMENT_PUBLIC_COLUMNS = 'id, post_id, parent_id, author_name, content, status, created_at, updated_at';
+
+/** Log de erro de consulta sem dado pessoal: só a função, o post e o código/mensagem do PostgREST. */
+function logQueryError(where: string, postId: string, error: { code?: string; message?: string }): void {
+  console.error(`[comments] ${where} falhou`, { post_id: postId, code: error.code ?? null, message: error.message ?? null });
+}
+
 export async function getCommentsByPostId(postId: string): Promise<Comment[]> {
   const { data, error } = await supabase
     .from('comments')
-    .select('*')
+    .select(COMMENT_PUBLIC_COLUMNS)
     .eq('post_id', postId)
     .eq('status', 'approved')
     .order('created_at', { ascending: true });
 
   if (error) {
-    console.error('Error fetching comments:', error);
+    logQueryError('getCommentsByPostId', postId, error);
     return [];
   }
 
@@ -324,12 +333,12 @@ export async function getCommentsByPostId(postId: string): Promise<Comment[]> {
 export async function getCommentCount(postId: string): Promise<number> {
   const { count, error } = await supabase
     .from('comments')
-    .select('*', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('post_id', postId)
     .eq('status', 'approved');
 
   if (error) {
-    console.error('Error fetching comment count:', error);
+    logQueryError('getCommentCount', postId, error);
     return 0;
   }
 
