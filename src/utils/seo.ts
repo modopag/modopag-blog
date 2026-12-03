@@ -230,7 +230,7 @@ export function generateOrganizationSchema(): string {
 
     // Redes sociais e presenca online
     sameAs: [
-      'https://www.youtube.com/@MaquinadeCartaoBoa',
+      'https://www.youtube.com/@modopag',
       'https://www.instagram.com/modopag',
       'https://www.linkedin.com/company/modopag',
       'https://twitter.com/modopag',
