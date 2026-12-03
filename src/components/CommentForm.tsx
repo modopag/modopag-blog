@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react';
+import { validarFormatoEmail } from '@/lib/email-validacao';
+import SugestaoEmail from './SugestaoEmail';
 
 interface CommentFormProps {
   postId: string;
@@ -22,10 +24,6 @@ function sanitizeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
-// Email validation
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
 
 export default function CommentForm({
   postId,
@@ -36,6 +34,8 @@ export default function CommentForm({
 }: CommentFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  // Sugestão de correção do e-mail: ao sair do campo e ao tentar enviar (não bloqueia).
+  const [sugestaoVisivel, setSugestaoVisivel] = useState(false);
   const [content, setContent] = useState('');
   const [honeypot, setHoneypot] = useState(''); // Spam prevention
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,11 +52,10 @@ export default function CommentForm({
       newErrors.name = 'Nome deve ter no máximo 100 caracteres';
     }
 
-    if (!email.trim()) {
-      newErrors.email = 'E-mail é obrigatório';
-    } else if (!isValidEmail(email.trim())) {
-      newErrors.email = 'E-mail inválido';
-    }
+    // Regra única de e-mail (formato inválido bloqueia, com a frase da regra).
+    const formato = validarFormatoEmail(email);
+    if (!formato.ok) newErrors.email = formato.motivo === 'vazio' ? 'E-mail é obrigatório' : formato.mensagem;
+    setSugestaoVisivel(true);
 
     if (!content.trim()) {
       newErrors.content = 'Comentário é obrigatório';
@@ -173,7 +172,8 @@ export default function CommentForm({
             type="email"
             id="comment-email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setSugestaoVisivel(false); }}
+            onBlur={() => setSugestaoVisivel(true)}
             disabled={isSubmitting || isDisabled}
             className={`w-full px-4 py-2 rounded-lg border ${
               errors.email
@@ -183,6 +183,12 @@ export default function CommentForm({
             placeholder="seu@email.com"
           />
           {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
+          <SugestaoEmail
+            email={email}
+            visivel={sugestaoVisivel}
+            onAceitar={(certo) => { setEmail(certo); setErrors((x) => ({ ...x, email: undefined })); }}
+            className="mt-1 text-sm text-secondary-500 dark:text-secondary-200"
+          />
         </div>
       </div>
 

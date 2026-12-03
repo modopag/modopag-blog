@@ -9,6 +9,8 @@
 // Com o tracker e o consentimento de anúncios, o componente do WhatsApp segue usando o tracker (CAPI
 // com event_id para dedup com o pixel), como antes.
 
+import { validarFormatoEmail } from './email-validacao';
+
 export const TRACK_LEAD_URL = 'https://fefiqmmvsslmyascfvzz.supabase.co/functions/v1/track-lead';
 
 export interface OrigemDoLead {
@@ -31,7 +33,9 @@ export function payloadDoLead(
     event_id: `lead_${agora}_${aleatorio}`,
     event_source_url: urlDaPagina,
     user_data: {
-      em: lead.email.trim().toLowerCase(),
+      // Regra única de e-mail (04/12/2026): só e-mail com formato válido vai; inválido sai do payload (o
+      // telefone continua identificando o lead). O domínio sem MX é decidido no servidor (track-lead).
+      em: emailValidoOuNada(lead.email),
       ph: (lead.phone ?? '').replace(/\D/g, '') || undefined,
       fn: partes[0] || undefined,
       ln: partes.length > 1 ? partes.slice(1).join(' ') : undefined,
@@ -45,6 +49,17 @@ export function payloadDoLead(
       first_touch: { source: vazio(origem.original_source), landing_page: vazio(origem.landing_page), referrer: vazio(origem.referrer) },
     },
   };
+}
+
+/** E-mail normalizado quando o formato é válido (regra única); senão undefined. */
+export function emailValidoOuNada(email: string | undefined | null): string | undefined {
+  const r = validarFormatoEmail(email);
+  return r.ok ? r.email : undefined;
+}
+
+/** O que dá para mandar: e-mail válido, ou ao menos o telefone (lead do WhatsApp sem e-mail bom). */
+export function leadTemContato(lead: { email: string; phone?: string }): boolean {
+  return !!emailValidoOuNada(lead.email) || (lead.phone ?? '').replace(/\D/g, '').length >= 10;
 }
 
 /** UTMs da URL atual (para o formulário da newsletter, que não tem o tracker). */
@@ -61,7 +76,7 @@ export function origemDaUrl(href: string, referrer: string): OrigemDoLead {
 
 export function enviarLeadParaBase(categoria: string, lead: { name?: string; email: string; phone?: string }, origem: OrigemDoLead): void {
   try {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email.trim())) return;
+    if (!leadTemContato(lead)) return;
     fetch(TRACK_LEAD_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

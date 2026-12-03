@@ -10,7 +10,8 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "wrangler pages dev ./dist",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "node scripts/run-ts.mjs scripts/email-validacao.test.ts && node scripts/run-ts.mjs scripts/sanitize-content.test.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.7",
