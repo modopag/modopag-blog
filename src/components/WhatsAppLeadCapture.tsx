@@ -4,7 +4,10 @@
 
 import { ehLinkDoWhatsApp } from '@/lib/link-whatsapp';
 import { enviarLeadParaBase, type OrigemDoLead } from '@/lib/leadNaBase';
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, Fragment } from "react"
+// Regra única de e-mail da modoPAG (cópia idêntica da do checkout): formato bloqueia, sugestão não.
+import { validarFormatoEmail } from '@/lib/email-validacao';
+import SugestaoEmail from './SugestaoEmail';
 
 const CONFIG = {
     whatsappNumber: "5571981470573",
@@ -216,6 +219,8 @@ export default function WhatsAppLeadCapture() {
     const [isOpen, setIsOpen] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [formData, setFormData] = useState({ name: "", email: "", phone: "" })
+    const [erroEmail, setErroEmail] = useState("")
+    const [sugestaoVisivel, setSugestaoVisivel] = useState(false)
     const [acceptedTerms, setAcceptedTerms] = useState(false)
     const [clickSource, setClickSource] = useState("widget_flutuante")
     const [utmData, setUtmData] = useState<UTMData>({
@@ -286,6 +291,12 @@ export default function WhatsAppLeadCapture() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!formData.name || !formData.email || !formData.phone || !acceptedTerms) return
+        const formato = validarFormatoEmail(formData.email)
+        if (!formato.ok) {
+            setErroEmail(formato.mensagem)
+            setSugestaoVisivel(true)
+            return
+        }
         setIsSubmitting(true)
         trackLeadEvent(clickSource, formData, { ...utmData })
         await new Promise(r => setTimeout(r, 600))
@@ -294,6 +305,8 @@ export default function WhatsAppLeadCapture() {
         setIsSubmitting(false)
         setIsOpen(false)
         setFormData({ name: "", email: "", phone: "" })
+        setErroEmail("")
+        setSugestaoVisivel(false)
         setAcceptedTerms(false)
         setClickSource("widget_flutuante")
     }
@@ -350,7 +363,21 @@ export default function WhatsAppLeadCapture() {
                             </div>
                             <form method="POST" action="/" data-rptn-form={CONFIG.reportanaFormId} data-whatsapp-form="true" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                                 {(["name", "email", "phone"] as const).map((field) => (
-                                    <input key={field} className="mp-input" type={field === "email" ? "email" : field === "phone" ? "tel" : "text"} name={field} data-rptn-field={field} placeholder={CONFIG.placeholders[field]} required autoComplete={field === "phone" ? "tel" : field} value={formData[field]} onChange={(e) => setFormData({ ...formData, [field]: e.target.value })} style={{ width: "100%", padding: "14px 16px", border: "2px solid #e8e8e8", borderRadius: "12px", fontSize: "16px", outline: "none", transition: "all 0.2s", boxSizing: "border-box", background: "#fff" }} />
+                                    <Fragment key={field}>
+                                    <input className="mp-input" type={field === "email" ? "email" : field === "phone" ? "tel" : "text"} name={field} data-rptn-field={field} placeholder={CONFIG.placeholders[field]} required autoComplete={field === "phone" ? "tel" : field} value={formData[field]}
+                                        onChange={(e) => { setFormData({ ...formData, [field]: e.target.value }); if (field === "email") { setErroEmail(""); setSugestaoVisivel(false) } }}
+                                        onBlur={field === "email" ? () => setSugestaoVisivel(true) : undefined}
+                                        aria-invalid={field === "email" && erroEmail ? true : undefined}
+                                        aria-describedby={field === "email" ? "mp-email-ajuda" : undefined}
+                                        style={{ width: "100%", padding: "14px 16px", border: `2px solid ${field === "email" && erroEmail ? "#B91C1C" : "#e8e8e8"}`, borderRadius: "12px", fontSize: "16px", outline: "none", transition: "all 0.2s", boxSizing: "border-box", background: "#fff" }} />
+                                    {field === "email" && (
+                                        <div id="mp-email-ajuda" style={{ marginTop: "-6px" }}>
+                                            {erroEmail && <p role="alert" style={{ margin: 0, fontSize: "13px", color: "#B91C1C" }}>{erroEmail}</p>}
+                                            <SugestaoEmail email={formData.email} visivel={sugestaoVisivel} onAceitar={(certo) => { setFormData({ ...formData, email: certo }); setErroEmail("") }}
+                                                style={{ fontSize: "13px", color: "#1a1a2e" }} botaoStyle={{ background: "none", border: "none", padding: 0, color: "#128C7E", cursor: "pointer", font: "inherit", textAlign: "left" }} />
+                                        </div>
+                                    )}
+                                    </Fragment>
                                 ))}
                                 <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "8px 0" }}>
                                     <input type="checkbox" id="acceptTerms" name="accepted_terms" data-rptn-field="accepted_terms" className="mp-checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: "2px" }} />

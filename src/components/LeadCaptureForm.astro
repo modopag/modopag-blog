@@ -65,6 +65,7 @@ const buttonClasses = isInline
       name="email"
       placeholder="Seu melhor e-mail"
       required
+      aria-describedby={`${formId}-email-ajuda`}
       class={inputClasses}
     />
 
@@ -85,6 +86,12 @@ const buttonClasses = isInline
       {buttonText}
     </button>
   </form>
+
+  <!-- Regra única de e-mail (src/lib/email-validacao.ts): erro de formato bloqueia; "Você quis dizer …?" só oferece o toque. -->
+  <div id={`${formId}-email-ajuda`} class:list={['mt-2 text-sm', isInline ? 'text-white max-w-2xl mx-auto' : 'text-secondary-500']}>
+    <p data-email-erro role="alert" class:list={['hidden', isInline ? 'text-red-200' : 'text-red-600']}></p>
+    <div data-email-sugestao aria-live="polite"></div>
+  </div>
 
   {isInline ? (
     <a
@@ -116,6 +123,66 @@ const buttonClasses = isInline
 
 <script>
   import { enviarLeadParaBase, origemDaUrl } from '@/lib/leadNaBase';
+  import { sugerirEmail, textoSugestaoEmail, validarFormatoEmail } from '@/lib/email-validacao';
+
+  // Regra única de e-mail em TODOS os formulários deste componente (delegado no document: vale para os que
+  // entram depois de uma transição de página). O submit é ouvido na CAPTURA do document, antes do handler
+  // inline do formulário: formato inválido para o envio ali (nem lead, nem tela de sucesso).
+  const W = window as unknown as { __mpagEmailRegra?: boolean };
+  if (!W.__mpagEmailRegra) {
+    W.__mpagEmailRegra = true;
+    const partes = (alvo: EventTarget | null) => {
+      const el = alvo instanceof Element ? alvo : null;
+      const wrapper = el?.closest<HTMLElement>('.lead-capture-form');
+      if (!wrapper) return null;
+      const campo = wrapper.querySelector<HTMLInputElement>('input[data-rptn-field="email"]');
+      const erro = wrapper.querySelector<HTMLElement>('[data-email-erro]');
+      const sugestao = wrapper.querySelector<HTMLElement>('[data-email-sugestao]');
+      return campo && erro && sugestao ? { campo, erro, sugestao } : null;
+    };
+    const mostrarSugestao = (p: NonNullable<ReturnType<typeof partes>>) => {
+      p.sugestao.replaceChildren();
+      const sugerido = sugerirEmail(p.campo.value);
+      if (!sugerido) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'underline decoration-dotted underline-offset-2 text-left';
+      b.textContent = textoSugestaoEmail(sugerido);
+      b.addEventListener('click', () => {
+        p.campo.value = sugerido;
+        p.sugestao.replaceChildren();
+        p.erro.classList.add('hidden');
+        p.campo.focus();
+      });
+      p.sugestao.append(b);
+    };
+    document.addEventListener('focusout', (ev) => {
+      const t = ev.target;
+      if (!(t instanceof HTMLInputElement) || t.dataset.rptnField !== 'email') return;
+      const p = partes(t);
+      if (p) mostrarSugestao(p);
+    });
+    document.addEventListener('input', (ev) => {
+      const t = ev.target;
+      if (!(t instanceof HTMLInputElement) || t.dataset.rptnField !== 'email') return;
+      const p = partes(t);
+      if (p) { p.sugestao.replaceChildren(); p.erro.classList.add('hidden'); }
+    });
+    document.addEventListener('submit', (ev) => {
+      const p = partes(ev.target);
+      if (!p) return;
+      const formato = validarFormatoEmail(p.campo.value);
+      // Formato válido: segue (a sugestão nunca bloqueia) e some junto com o formulário.
+      if (formato.ok) { p.sugestao.replaceChildren(); return; }
+      mostrarSugestao(p);
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      p.erro.textContent = formato.mensagem;
+      p.erro.classList.remove('hidden');
+      p.campo.focus();
+    }, true);
+  }
+
   if (!(window as unknown as { __mpagLeadNewsletter?: boolean }).__mpagLeadNewsletter) {
     (window as unknown as { __mpagLeadNewsletter?: boolean }).__mpagLeadNewsletter = true;
     window.addEventListener('mpag:lead-newsletter', (ev) => {
