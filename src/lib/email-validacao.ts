@@ -178,6 +178,22 @@ function limparDominio(d: string): string {
   return d.replace(/,/g, '.').replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, '');
 }
 
+/**
+ * Domínio conhecido com 1 letra errada no TLD ("gmail.ckm", "outlook.cpm", "yahoo.com.bt", "uol.com.vr"): mesmo
+ * rótulo-base e TLD a uma edição (troca, falta, sobra ou inversão) do TLD certo. Só alvos de DOMINIOS_CONHECIDOS.
+ */
+function conhecidoComTldTrocado(d: string): string | null {
+  const i = d.indexOf('.');
+  if (i <= 0) return null;
+  const base = d.slice(0, i);
+  const tld = d.slice(i + 1);
+  for (const k of DOMINIOS_CONHECIDOS) {
+    const j = k.indexOf('.');
+    if (k.slice(0, j) === base && distancia(tld, k.slice(j + 1)) === 1) return k;
+  }
+  return null;
+}
+
 function corrigirDominio(dominioDigitado: string): string | null {
   const d = limparDominio(dominioDigitado);
   if (!d) return null;
@@ -192,6 +208,9 @@ function corrigirDominio(dominioDigitado: string): string | null {
     }
     return null;
   }
+
+  const tldTrocado = conhecidoComTldTrocado(d);
+  if (tldTrocado) return tldTrocado;
 
   const rotulos = d.split('.');
   // ".con.br"/".cm.br"/".combr" → ".com.br" (não existem).
@@ -217,7 +236,7 @@ function corrigirDominio(dominioDigitado: string): string | null {
       if (dist > limite) continue;
       if (dist === 0 && tld === 'com') return null; // já é o alvo .com (não chega aqui: está em DOMINIOS_QUE_EXISTEM)
       if (tld === 'com.br') return alvo.comBr;
-      if (tld === 'com' || TLD_ERRADO_COM.has(tld) || tld === 'br') return tld === 'br' ? alvo.comBr : alvo.com;
+      if (tld === 'com' || TLD_ERRADO_COM.has(tld) || tld === 'br' || distancia(tld, 'com') === 1) return tld === 'br' ? alvo.comBr : alvo.com;
     }
   }
 
@@ -299,6 +318,22 @@ export const VETORES_EMAIL: ReadonlyArray<readonly [string, boolean, string | nu
   ['fulano@me.com', true, null],
   ['fulano@live.com', true, null],
   ['fulano.da-silva+loja@sub.empresa.com.br', true, null],
+  // TLD com 1 letra errada em domínio conhecido (gmail.ckm apareceu em produção, 04/12/2026)
+  ['fulano@gmail.ckm', true, 'fulano@gmail.com'],
+  ['fulano@gmail.cpm', true, 'fulano@gmail.com'],
+  ['fulano@gmail.cmo', true, 'fulano@gmail.com'],
+  ['fulano@gmail.comm', true, 'fulano@gmail.com'],
+  ['fulano@gmial.ckm', true, 'fulano@gmail.com'],
+  ['fulano@hotmail.xom', true, 'fulano@hotmail.com'],
+  ['fulano@hotmail.com.b', false, 'fulano@hotmail.com.br'],
+  ['fulano@outlook.cpm', true, 'fulano@outlook.com'],
+  ['fulano@yahoo.com.bt', true, 'fulano@yahoo.com.br'],
+  ['fulano@icloud.clm', true, 'fulano@icloud.com'],
+  ['fulano@uol.com.vr', true, 'fulano@uol.com.br'],
+  ['fulano@terra.com.be', true, 'fulano@terra.com.br'],
+  ['fulano@live.cpm', true, 'fulano@live.com'],
+  ['fulano@empresa.ckm', true, null],
+  ['fulano@hotmail.es', true, null],
   ['fulano@gmailcom', false, 'fulano@gmail.com'],
   ['fulano@gmail,com', false, 'fulano@gmail.com'],
   ['fulano@gmail.com.', false, 'fulano@gmail.com'],
@@ -316,7 +351,7 @@ export const VETORES_EMAIL: ReadonlyArray<readonly [string, boolean, string | nu
   ['ful..ano@gmail.com', false, null],
   ['fulano@.gmail.com', false, 'fulano@gmail.com'],
   ['fulano@gmail.c', false, null],
-  ['fulano@gmail.c0m', false, null],
+  ['fulano@gmail.c0m', false, 'fulano@gmail.com'],
   ['fulano@-gmail.com', false, 'fulano@gmail.com'],
   ['fulano@gmaíl.com', false, 'fulano@gmail.com'],
 ];

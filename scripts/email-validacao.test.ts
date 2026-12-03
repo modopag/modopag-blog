@@ -33,7 +33,7 @@ test('a cópia é a canônica (cabeçalho e hash registrado)', () => {
   const texto = ler('src/lib/email-validacao.ts');
   assert.ok(texto.startsWith('// =============================================================================\n// email-validacao.ts — REGRA ÚNICA de e-mail da modoPAG'));
   // Mudou a regra? Atualize as 4 cópias (ver cabeçalho) e este hash junto.
-  assert.equal(createHash('sha1').update(texto).digest('hex'), '4c1a6467105f7f1f522d64b5f85d2c5d423323d3');
+  assert.equal(createHash('sha1').update(texto).digest('hex'), 'd8d773f70938bba57a3157b0dcb230252b5e6830');
 });
 
 test('leadNaBase: só e-mail válido vai; inválido sai e o telefone segue', () => {
