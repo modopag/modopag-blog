@@ -1,8 +1,7 @@
-// Lead do blog na NOSSA base (saída da Reportana, Fase 2 — 24/11/2026).
+// Lead do blog na NOSSA base (24/11/2026).
 //
-// Achado do inventário: o blog não carrega o script da Reportana nem o tracker (comentado no BaseLayout),
-// então o formulário da newsletter (LeadCaptureForm, data-rptn-form) e o do WhatsApp sem tracker não
-// gravavam o lead em lugar nenhum. Agora os dois mandam ao track-lead do checkout com
+// O blog não carrega o tracker (comentado no BaseLayout), então o formulário da newsletter
+// (LeadCaptureForm) e o do WhatsApp sem tracker mandam ao track-lead do checkout com
 // consentimento_anuncios: false: o servidor grava o lead (e cria o contato no Resend quando a chave
 // leads_resend estiver ligada) e NÃO manda nada à Meta nem ao Google Ads. Sem click-ids e sem IP:
 // só o que a pessoa digitou, a página e as UTMs/primeiro toque.

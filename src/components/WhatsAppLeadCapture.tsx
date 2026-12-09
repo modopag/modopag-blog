@@ -11,7 +11,6 @@ import SugestaoEmail from './SugestaoEmail';
 
 const CONFIG = {
     whatsappNumber: "5571981470573",
-    reportanaFormId: "49532",
     defaultMessage: "Olá! Vim pelo blog e quero conhecer a melhor máquina de cartão do Brasil!",
     tooltipText: "Fale com a gente!",
     headerTitle: "modoPAG",
@@ -252,8 +251,7 @@ export default function WhatsAppLeadCapture() {
     }, [tracker])
 
     const trackLeadEvent = useCallback((cat: string, data: typeof formData, extra: Record<string, unknown> = {}) => {
-        // Saída da Reportana, Fase 2: sem tracker ou sem consentimento de anúncios, o lead vai só à nossa
-        // base (nada à Meta/Google). Até aqui, nesse caso, o lead não ia a lugar nenhum.
+        // Sem tracker ou sem consentimento de anúncios, o lead vai só à nossa base (nada à Meta/Google).
         if (!tracker?.hasAdsConsent?.()) { enviarLeadParaBase(cat, data, extra as OrigemDoLead); return }
         tracker.trackLead({
             content_name: "WhatsApp Lead Form", content_category: cat, value: 0, currency: "BRL",
@@ -361,10 +359,10 @@ export default function WhatsAppLeadCapture() {
                                 <p style={{ margin: 0, fontSize: "14px", color: "#1a1a2e", lineHeight: 1.5 }}><strong>{CONFIG.welcomeMessage}</strong></p>
                                 <p style={{ margin: "8px 0 0", fontSize: "14px", color: "#1a1a2e", lineHeight: 1.5 }}>{CONFIG.welcomeSubMessage}</p>
                             </div>
-                            <form method="POST" action="/" data-rptn-form={CONFIG.reportanaFormId} data-whatsapp-form="true" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                            <form method="POST" action="/" data-whatsapp-form="true" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                                 {(["name", "email", "phone"] as const).map((field) => (
                                     <Fragment key={field}>
-                                    <input className="mp-input" type={field === "email" ? "email" : field === "phone" ? "tel" : "text"} name={field} data-rptn-field={field} placeholder={CONFIG.placeholders[field]} required autoComplete={field === "phone" ? "tel" : field} value={formData[field]}
+                                    <input className="mp-input" type={field === "email" ? "email" : field === "phone" ? "tel" : "text"} name={field} placeholder={CONFIG.placeholders[field]} required autoComplete={field === "phone" ? "tel" : field} value={formData[field]}
                                         onChange={(e) => { setFormData({ ...formData, [field]: e.target.value }); if (field === "email") { setErroEmail(""); setSugestaoVisivel(false) } }}
                                         onBlur={field === "email" ? () => setSugestaoVisivel(true) : undefined}
                                         aria-invalid={field === "email" && erroEmail ? true : undefined}
@@ -380,21 +378,21 @@ export default function WhatsAppLeadCapture() {
                                     </Fragment>
                                 ))}
                                 <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "8px 0" }}>
-                                    <input type="checkbox" id="acceptTerms" name="accepted_terms" data-rptn-field="accepted_terms" className="mp-checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: "2px" }} />
+                                    <input type="checkbox" id="acceptTerms" name="accepted_terms" className="mp-checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: "2px" }} />
                                     <label htmlFor="acceptTerms" className="mp-checkbox-label">Li e concordo com os <a href={CONFIG.termsUrl} target="_blank" rel="noopener noreferrer">Termos de Uso</a> e <a href={CONFIG.privacyUrl} target="_blank" rel="noopener noreferrer">Politica de Privacidade</a></label>
                                 </div>
-                                <input type="hidden" name="click_source" data-rptn-field="click_source" value={clickSource} />
-                                <input type="hidden" name="landing_page" data-rptn-field="landing_page" value={utmData.landing_page || (typeof window !== "undefined" ? window.location.href : "")} />
-                                <input type="hidden" name="referrer" data-rptn-field="referrer" value={utmData.referrer || (typeof document !== "undefined" ? document.referrer : "")} />
-                                <input type="hidden" name="utm_source" data-rptn-field="utm_source" value={utmData.utm_source} />
-                                <input type="hidden" name="utm_medium" data-rptn-field="utm_medium" value={utmData.utm_medium} />
-                                <input type="hidden" name="utm_campaign" data-rptn-field="utm_campaign" value={utmData.utm_campaign} />
-                                <input type="hidden" name="utm_content" data-rptn-field="utm_content" value={utmData.utm_content} />
-                                <input type="hidden" name="utm_term" data-rptn-field="utm_term" value={utmData.utm_term} />
-                                <input type="hidden" name="fbclid" data-rptn-field="fbclid" value={utmData.fbclid} />
-                                <input type="hidden" name="gclid" data-rptn-field="gclid" value={utmData.gclid} />
-                                <input type="hidden" name="epik" data-rptn-field="epik" value={utmData.epik} />
-                                <input type="hidden" name="original_source" data-rptn-field="original_source" value={utmData.original_source} />
+                                <input type="hidden" name="click_source" value={clickSource} />
+                                <input type="hidden" name="landing_page" value={utmData.landing_page || (typeof window !== "undefined" ? window.location.href : "")} />
+                                <input type="hidden" name="referrer" value={utmData.referrer || (typeof document !== "undefined" ? document.referrer : "")} />
+                                <input type="hidden" name="utm_source" value={utmData.utm_source} />
+                                <input type="hidden" name="utm_medium" value={utmData.utm_medium} />
+                                <input type="hidden" name="utm_campaign" value={utmData.utm_campaign} />
+                                <input type="hidden" name="utm_content" value={utmData.utm_content} />
+                                <input type="hidden" name="utm_term" value={utmData.utm_term} />
+                                <input type="hidden" name="fbclid" value={utmData.fbclid} />
+                                <input type="hidden" name="gclid" value={utmData.gclid} />
+                                <input type="hidden" name="epik" value={utmData.epik} />
+                                <input type="hidden" name="original_source" value={utmData.original_source} />
                                 <button className="mp-btn" type="submit" disabled={isSubmitting || !isFormValid} style={{ width: "100%", padding: isMobile ? "18px" : "16px", background: isSubmitting || !isFormValid ? "#ccc" : `linear-gradient(135deg, ${COLORS.whatsappGreen} 0%, ${COLORS.whatsappDark} 100%)`, border: "none", borderRadius: "12px", color: "#fff", fontSize: "16px", fontWeight: 600, cursor: isSubmitting || !isFormValid ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", transition: "all 0.2s", boxShadow: "0 4px 12px rgba(37,211,102,0.3)" }}>
                                     {isSubmitting ? "Enviando..." : <><WhatsAppIcon size={20} />{CONFIG.buttonText}</>}
                                 </button>

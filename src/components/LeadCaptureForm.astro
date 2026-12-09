@@ -44,13 +44,12 @@ const buttonClasses = isInline
   <form
     method="POST"
     action="/"
-    data-rptn-form={segmentId}
     class:list={[isInline ? 'flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto' : 'space-y-3']}
     id={formId}
   >
     {showName && (
       <input
-        data-rptn-field="name"
+        data-campo="name"
         type="text"
         name="name"
         placeholder="Seu nome"
@@ -60,7 +59,7 @@ const buttonClasses = isInline
     )}
 
     <input
-      data-rptn-field="email"
+      data-campo="email"
       type="email"
       name="email"
       placeholder="Seu melhor e-mail"
@@ -71,7 +70,7 @@ const buttonClasses = isInline
 
     {showPhone && (
       <input
-        data-rptn-field="phone"
+        data-campo="phone"
         type="tel"
         name="phone"
         placeholder="WhatsApp (opcional)"
@@ -135,7 +134,7 @@ const buttonClasses = isInline
       const el = alvo instanceof Element ? alvo : null;
       const wrapper = el?.closest<HTMLElement>('.lead-capture-form');
       if (!wrapper) return null;
-      const campo = wrapper.querySelector<HTMLInputElement>('input[data-rptn-field="email"]');
+      const campo = wrapper.querySelector<HTMLInputElement>('input[data-campo="email"]');
       const erro = wrapper.querySelector<HTMLElement>('[data-email-erro]');
       const sugestao = wrapper.querySelector<HTMLElement>('[data-email-sugestao]');
       return campo && erro && sugestao ? { campo, erro, sugestao } : null;
@@ -158,13 +157,13 @@ const buttonClasses = isInline
     };
     document.addEventListener('focusout', (ev) => {
       const t = ev.target;
-      if (!(t instanceof HTMLInputElement) || t.dataset.rptnField !== 'email') return;
+      if (!(t instanceof HTMLInputElement) || t.dataset.campo !== 'email') return;
       const p = partes(t);
       if (p) mostrarSugestao(p);
     });
     document.addEventListener('input', (ev) => {
       const t = ev.target;
-      if (!(t instanceof HTMLInputElement) || t.dataset.rptnField !== 'email') return;
+      if (!(t instanceof HTMLInputElement) || t.dataset.campo !== 'email') return;
       const p = partes(t);
       if (p) { p.sugestao.replaceChildren(); p.erro.classList.add('hidden'); }
     });
@@ -202,9 +201,7 @@ const buttonClasses = isInline
     if (!form || !successMessage) return;
 
     form.addEventListener('submit', (e) => {
-      // Saída da Reportana, Fase 2 (24/11/2026): o blog não carrega o script da Reportana, então este
-      // POST para "/" não gravava o lead em lugar nenhum. Agora o lead vai à nossa base (track-lead,
-      // sem nada à Meta/Google) e a página não navega.
+      // O lead vai à nossa base (track-lead, sem nada à Meta/Google) e a página não navega.
       e.preventDefault();
       const dados = new FormData(form);
       window.dispatchEvent(new CustomEvent('mpag:lead-newsletter', { detail: {
